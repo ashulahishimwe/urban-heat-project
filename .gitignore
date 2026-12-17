@@ -1,44 +1,16 @@
-# Python cache files
-__pycache__/
-*.py[cod]
-*$py.class
-
-# Virtual environments
 .venv/
 venv/
-env/
-
-# Environment variables and secrets
+__pycache__/
+*.py[cod]
+*.sqlite*
+*.db
+.pytest_cache/
+.ipynb_checkpoints/
+.streamlit/secrets.toml
 .env
 .env.*
-!.env.example
-
-# Jupyter Notebook
-.ipynb_checkpoints/
-
-# VS Code settings
-.vscode/
-
-# Testing and coverage
-.pytest_cache/
-.coverage
-htmlcov/
-
-# Logs
 *.log
-
-# Temporary files
-*.tmp
-*.bak
-
-# Operating system files
 .DS_Store
-Thumbs.db
-
-# Build folders
+.vscode/
 build/
-dist/
 *.egg-info/
-
-# Streamlit
-.streamlit/secrets.toml

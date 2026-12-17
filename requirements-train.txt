@@ -1,0 +1,18 @@
+-r requirements.txt
+pycaret==3.3.2
+imbalanced-learn==0.12.4
+matplotlib==3.7.5
+setuptools==80.9.0
+ipykernel==6.29.5
+nbformat==5.10.4
+nbclient==0.10.2
+jupyterlab>=4.3,<5
+pytest>=8,<10
+fastapi==0.116.1
+uvicorn==0.35.0
+httpx==0.28.1
+ipython==8.37.0
+matplotlib-inline==0.1.7
+lightgbm==4.6.0
+anyio==4.10.0
+pyparsing==3.2.3

@@ -1,0 +1,13 @@
+.git
+.venv
+*.log
+*.sqlite*
+*.db
+.env*
+**/__pycache__
+.streamlit/secrets.toml
+docs
+dist
+tests
+*.pdf
+*.ipynb

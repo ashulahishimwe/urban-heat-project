@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kigali-surface-heat"
+version = "1.0.0"
+description = "Kigali land surface temperature estimates and exploratory greening scenarios"
+requires-python = ">=3.11,<3.12"
+dependencies = ["numpy==1.26.4","pandas==2.1.4","scikit-learn==1.4.2","scipy==1.11.4","joblib==1.3.2","shapely==2.1.2","plotly==5.24.1"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["kigali_heat"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"data" = "kigali_heat/assets/data"
+"results" = "kigali_heat/assets/results"
+"models" = "kigali_heat/assets/models"
