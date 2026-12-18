@@ -18,6 +18,10 @@ def train():
     diagnose()
     from export_features import export
     export()
+    from kigali_heat.forecast import train_forecast
+    train_forecast(data)
+    from kigali_heat.charts import forecast_chart
+    forecast_chart()
     print(info['holdout'])
     return info
 

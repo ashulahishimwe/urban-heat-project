@@ -67,3 +67,25 @@ def diagnose():
     b.axhline(0,c=dark,ls='--',lw=1.2)
     b.set(title='Underestimation at the hot end',xlabel='Observed (°C)',ylabel='Prediction minus observation (°C)')
     save(f,'errors')
+
+
+def forecast_chart():
+    """Render the time series used by the report and workflow notebook."""
+    hist = pd.read_csv(RESULTS/'forecast_history.csv').query("Area == 'Kigali'")
+    path = pd.read_csv(RESULTS/'forecasts.csv').query("Area == 'Kigali'")
+    stop = hist.Year.max()
+    f, ax = axes(1,1,3.95)
+    ax.plot(hist.Year,hist.Observed_C,'o-',color='#17638D',lw=2.2,ms=5,label='Observed mean')
+    ax.fill_between(path.Year.to_numpy(),path.Lower_C.to_numpy(),path.Upper_C.to_numpy(),
+                    color='#fbe9cf',alpha=.85,label='Approximate 80% model range')
+    short=path[path.Trials>0]
+    ax.plot([stop,*short.Year],[hist.Observed_C.iat[-1],*short.Forecast_C],
+            'o--',color=red,lw=2,ms=4,label='Forecast')
+    far=path[path.Year>=short.Year.max()]
+    if len(far)>1:
+        ax.plot(far.Year,far.Forecast_C,':',color='#89560e',lw=2.6,label='Exploratory')
+    ax.set_title('Kigali   /   Dry-season mean surface temperature (°C)')
+    ax.set_xticks(range(int(hist.Year.min()),int(path.Year.max())+1,max(1,int((path.Year.max()-hist.Year.min())/10))))
+    ax.margins(x=.025,y=.09)
+    ax.legend(loc='upper center',bbox_to_anchor=(.5,-.10),ncol=4,frameon=False,fontsize=9)
+    save(f,'forecast')

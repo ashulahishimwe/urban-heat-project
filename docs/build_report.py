@@ -21,7 +21,7 @@ for key,file in [('R','Inter_400Regular'),('B','Inter_700Bold')]:
 pdfmetrics.registerFontFamily('R',normal='R',bold='B')
 w,h=A4
 c=Canvas(str(root/'Kigali_UHI_Report.pdf'),pagesize=A4)
-c.setTitle('Kigali Heat Atlas | Land surface temperature, 2016–2026')
+c.setTitle('Kigali Heat Atlas | Land surface temperature and forecasts, 2016–2036')
 c.setAuthor('Kigali urban heat project')
 ink='#153449';teal='#08766D';grey='#485F6F';rust='#A63F26';white='#FFFFFF'
 L=42;W=w-2*L
@@ -41,11 +41,11 @@ def image(y,path,width=W,x=L):
 def head(i,section,title):
     rect(L,34,23,4,teal)
     txt(L+31,40,'KIGALI HEAT ATLAS     /     '+section.upper(),8.7,'B',teal)
-    txt(w-L,40,'2016–2026',9,'B',grey,True)
-    txt(L,86,title,23,'B')
+    txt(w-L,40,('2016–2026' if i<7 else '2027–2036'),9,'B',grey,True)
+    txt(L,86,title,23 if i!=8 else 20,'B')
     rect(L,792,W,.7,'#C8D9D6')
     txt(L,810,'URBAN ENVIRONMENT     /     KIGALI, RWANDA',8,'B',grey)
-    txt(w-L,810,f'{i}   /   6',8.5,'B',teal,True)
+    txt(w-L,810,f'{i}   /   8',8.5,'B',teal,True)
 def title(y,s):
     txt(L,y,s,14,'B')
 def box(y,s,warn=False):
@@ -128,7 +128,7 @@ title(y+31,'A field check before investment')
 y=p(y+42,'Visit candidate sites at comparable times, document shade and surface materials, and compare planned sites with similar untreated areas before and after greening. Collect air temperature separately if the goal is to assess resident exposure.',10.3)
 end(y)
 head(6,'Delivery','Using the Kigali Heat Atlas')
-y=p(104,'Choose a district sample or enter coordinates. Inspect the estimated surface temperature, adjust vegetation and save the comparison. The Heat map page shows observed sites, while Model results shows the separate 2026 evaluation.',10.5)
+y=p(104,'Open Forecast for future years (pages 7–8). For individual sites, open Prediction, choose a sample or enter coordinates, then adjust vegetation and save a comparison. Heat map shows observed sites. Model results covers the 2026 site test.',10.5)
 y=image(y+12,docs/'dashboard.png',W-44,L+22)
 title(y+25,'Running and reviewing the project')
 y=p(y+35,'Extract the ZIP into one folder. On Windows with Python 3.11 and the Python launcher installed, open <b>Run_Kigali.bat</b>. The first run downloads dependencies. The README includes manual commands, optional FastAPI use and container instructions.',10.1)
@@ -136,5 +136,34 @@ y=p(y+9,'The executed notebook documents the full analysis. SQLite loads the cle
 title(y+25,'Sources and scope')
 y=p(y+34,'Project inputs supplied in December 2026 include Kigali_UHI_ML_2016_2026.csv, the Kigali UHI problem statement and the original training notebook. The point data support surface temperature analysis. Without a rural reference they cannot measure urban heat island intensity.',9.4)
 y=p(y+8,'District outlines: Open Data Rwanda, 2012, via <link href="https://www.geoboundaries.org/api/current/gbOpen/RWA/ADM2/" color="#08766D">geoBoundaries gbOpen RWA ADM2</link> (RWA-ADM2-39286606), <link href="https://creativecommons.org/licenses/by/4.0/" color="#08766D">CC BY 4.0</link>. The project extracts the three Kigali districts and simplifies only the dashboard outlines. Model comparison uses the <link href="https://pycaret.readthedocs.io/en/latest/api/regression.html" color="#08766D">PyCaret regression API</link>.',9.1,color=grey)
+end(y)
+head(7,'Forecasts','What could future dry seasons look like?')
+with (results/'forecasts.csv').open(encoding='utf-8') as file:
+    rows=list(csv.DictReader(file))
+assert len(rows)==40 and rows[0]['Origin']=='2026' and rows[0]['Method']=='Recent + damped'
+values={(r['Area'],int(r['Year'])):float(r['Forecast_C']) for r in rows}
+assert abs(values['Kigali',2027]-33.75336)<.0001
+y=p(105,'The forecast for Kigali’s sampled surfaces averages <b>33.8 °C in 2027</b>, compared with 34.5 °C observed in 2026. The approximate model range spans <b>31.5 to 36.0 °C</b>. The difference from 2026 is too small to conclude that the city is cooling.',10.6)
+y=image(y+16,results/'forecast.png')
+title(y+25,'Forecast mean surface temperatures (°C)')
+body=[[str(year)]+[f'{values[area,year]:.2f}' for area in ['Kigali','Gasabo','Kicukiro','Nyarugenge']]+['1–5 years' if year<=2031 else 'Extended'] for year in range(2027,2037)]
+y=table(y+37,['Year','Kigali','Gasabo','Kicukiro','Nyarugenge','Horizon'],body,[.115,.13,.148,.16,.21,.237],18,9.1)
+y=p(y+11,'The city average gives each sample equal weight within a year. Locations and sample counts change each season. The district averages describe future samples under similar conditions. They cannot locate future street-level hotspots.',10)
+y=box(y+13,'<b>Planning use.</b> Only the first five forecast horizons have historical comparisons. The 2032–2036 outlook illustrates what the same model would produce if its assumptions continued. It cannot establish a long-term climate trend.',True)
+end(y)
+head(8,'Forecast checks','How much trust should we place in a forecast?')
+y=p(107,'The dataset has 10,918 locations but just <b>11 annual observations per area</b>. Each forecast uses earlier annual means. We first trained on 2016–2020 and checked forecasts against later years, then moved the training cutoff forward one year at a time.',10.5)
+title(y+31,'Comparing six approaches')
+with (results/'forecast_comparison.csv').open(encoding='utf-8') as file:
+    comp=list(csv.DictReader(file))
+y=table(y+44,['Method','Kigali error (°C)','Combined error (°C)'],[[r['Method'],f"{float(r['Kigali']):.3f}",f"{float(r['Balanced_MAE_C']):.3f}"] for r in comp],[.41,.27,.32],19,9.5,True)
+y=p(y+11,'Each forecast horizon receives equal weight. Half the combined score comes from Kigali and the other half from the three districts together. The selected method averages the last three years with a trend that gradually levels off. Its lead over the three-year average is only about 0.01 °C.',10.2)
+title(y+27,'Kigali’s historical forecast errors')
+with (results/'forecast_errors.csv').open(encoding='utf-8') as file:
+    checked=[r for r in csv.DictReader(file) if r['Area']=='Kigali']
+y=table(y+38,['Years ahead','Checks','Average miss (°C)','Signed error (°C)'],[[r['Lead'],r['Trials'],f"{float(r['MAE_C']):.2f}",f"{float(r['Bias_C']):+.2f}"] for r in checked],[.22,.17,.31,.30],19.2,9.5)
+y=p(y+12,'A negative signed error means estimates were too low on average. The same checks informed model choice. Some checks share target years and only two forecasts reached five years ahead. The errors can change substantially when a new season arrives.',10.1)
+y=box(y+13,'<b>Reading the range.</b> The 80% range assumes that annual variation around the trend remains similar and independent. Its coverage is uncertain. New land use, weather extremes and shifts in sampling can move the actual result outside the range.')
+y=p(y+12,'Source files include forecast_history.csv, forecast_trials.csv and forecast_errors.csv. Use train_forecast.py to refresh the outlook when another complete dry season becomes available.',9.4,color=grey)
 end(y)
 c.save()

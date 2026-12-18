@@ -73,6 +73,7 @@ def test_ui(tmp_path,monkeypatch):
     monkeypatch.setenv('KIGALI_DB',str(tmp_path/'ui.db'))
     at=AppTest.from_file('app.py',default_timeout=45).run()
     assert not at.exception
+    at.radio[0].set_value('Prediction').run()
     at.slider[0].set_value(.15).run()
     at.button[0].click().run()
     at.radio[0].set_value('Saved scenarios').run()

@@ -1,6 +1,10 @@
 # Kigali Heat Atlas
 
-Estimate dry-season land surface temperature (LST) in Kigali, inspect measured sample hotspots, and compare a hypothetical greening scenario. The Streamlit app runs locally with the exported model. There is no external database, map key, API server or path configuration to set up.
+**Forecast future dry-season surface heat** for Kigali, Gasabo, Kicukiro and Nyarugenge. Start with any year from 2027 to 2036. Historical checks cover one to five years ahead. Later years are exploratory. Open [FORECASTS.md](FORECASTS.md) to extend the window or add another season.
+
+![Kigali historical and forecast means](results/forecast.png)
+
+You can also estimate dry-season land surface temperature (LST) in Kigali, inspect measured sample hotspots, and compare a hypothetical greening scenario. The Streamlit app runs locally with the exported model. There is no external database, map key, API server or path configuration to set up.
 
 ![Dashboard preview](docs/dashboard.png)
 
@@ -28,6 +32,7 @@ python3.11 -m venv .venv
 
 ## Using the dashboard
 
+- **Forecast** opens first. Choose an area and future year to view the average, approximate range, difference from the last observed year and district map. Download the full outlook and compare six forecasting methods.
 - **Prediction** starts with a real sampled location. Pick a year, district and starting point, or enter Kigali coordinates. Manual coordinates initially use the nearest observation for land cover and terrain. Review the distance and edit the values if necessary. Coordinates alone cannot recover actual satellite indices.
 - **Test a greener site** raises NDVI by an absolute index increment. The local comparison uses the 300 nearest district records by squared differences in latitude/0.04°, longitude/0.04°, elevation/120 m and NDVI/0.20. It adjusts NDBI and NDWI with separate local slopes and limits changes to observed index ranges. No tree counts, canopy percentage or causal cooling effect can be inferred.
 - **Heat map** filters observed samples. Hover, zoom, review the top sites and download the filtered CSV. All-district trends remain visible for context.
@@ -40,7 +45,7 @@ The app creates a SQLite catalogue in the operating system's temporary directory
 
 The full CSV has 10,918 rows, including 212 readings at or above 39 °C and one at or below 20 °C. All passed the quality checks. The revised workflow keeps Celsius units, including in the API. The problem statement describes a 30 m dry-season source. The CSV does not identify sensors, exact acquisition dates, scene IDs or masks. The map shows sample points only. LST differs from air temperature, medical heat risk and an urban-minus-rural heat island intensity.
 
-The 15 PyCaret models include a training-mean reference. The initial winner was Huber regression. We compared 15 variants of that model on four expanding annual folds. All transformations fit using previous years only. The winning specification omits Year, retaining seven source predictors and five interactions or nonlinear terms. Year selects observations in the app. An identical land-cover and terrain scenario returns the same result across years.
+The forecast model is separate from the site estimator. The following results concern individual sites only. The 15 PyCaret models include a training-mean reference. The initial winner was Huber regression. We compared 15 variants of that model on four expanding annual folds. All transformations fit using previous years only. The winning specification omits Year, retaining seven source predictors and five interactions or nonlinear terms. Year selects observations in the app. An identical land-cover and terrain scenario returns the same result across years.
 
 | Evaluation | Result |
 | --- | ---: |
@@ -78,6 +83,9 @@ Validation and regression tests are tied to the delivered data snapshot. The rep
 | `data/` | Source CSV, district polygons and original boundary metadata |
 | `kigali_heat/` | Cleaning, spatial matching, feature derivation, PyCaret comparison, refinement, plots, inference and SQLite |
 | `models/final_1st_model.joblib` and `.pkl` | Equivalent fitted pipelines with feature derivation, scaling and regression |
+| `train_forecast.py`, `kigali_heat/forecast.py` | Train only the time-series model and generate future estimates |
+| `models/forecast.json`, `.joblib`, `.pkl` | Equivalent fitted time-series states |
+| `results/forecast*.csv` | Annual observations, future estimates, comparison and historical checks |
 | `models/validation.joblib` | Fit through 2025 for reproducing the independent test |
 | `results/clean.csv`, `selected_features.csv` | Clean observations and pre-scaling model matrix. Sample_ID is 1-based. Exclude Sample_ID and target LST from predictors. |
 | `results/leaderboard.csv`, `folds.csv`, `tuning.csv` | 15 models, 60 model-year scores and 15 refinement variants |
@@ -86,7 +94,7 @@ Validation and regression tests are tied to the delivered data snapshot. The rep
 | `docs/` | Supplied project brief and reference photo, dashboard screenshots, report source and typeface license |
 | `dist/` | Installable wheel with inference code, model and data assets |
 | `tests/` | Automated regression, API, UI and database checks |
-| `Kigali_UHI_Report.pdf` | Six-page project report |
+| `Kigali_UHI_Report.pdf` | Eight-page report including forecasts on pages 7–8 |
 | `Kigali_UHI_Workflow.ipynb` | Executed end-to-end notebook |
 
 The two final model files replace the earlier duplicate exports. They are compact because the winner is a linear Huber model. Load only trusted pickle or joblib files. The original absolute Windows paths, temporary files, cached bytecode and editor settings are excluded.
@@ -96,7 +104,7 @@ The two final model files replace the earlier duplicate exports. They are compac
 The source package is importable directly from this folder. For use outside it, install the supplied wheel with Python 3.11. Use a separate environment if you want to isolate that copy.
 
 ```bash
-python -m pip install dist/kigali_surface_heat-1.0.0-py3-none-any.whl
+python -m pip install dist/kigali_surface_heat-1.1.0-py3-none-any.whl
 ```
 
 ```python
@@ -106,7 +114,7 @@ site = dict(Year=2026, Latitude=-1.9441, Longitude=30.0619,
 print(predict(site))
 ```
 
-For the optional REST API, install the training requirements and run `python -m uvicorn api:app --host 127.0.0.1 --port 8000`. Visit http://127.0.0.1:8000/docs to exercise POST /predict. Supply the same eight fields as the example. The app works without this service.
+For the optional REST API, install the training requirements and run `python -m uvicorn api:app --host 127.0.0.1 --port 8000`. Visit http://127.0.0.1:8000/docs to exercise GET /forecast, GET /forecasts and POST /predict. Supply the same eight fields as the example. The app works without this service.
 
 ## Deployment and handover
 

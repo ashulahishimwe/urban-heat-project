@@ -1,0 +1,228 @@
+{
+  "method": "Recent + damped",
+  "origin": 2026,
+  "first": 2016,
+  "end": 2036,
+  "target": "Mean dry-season land surface temperature of sampled sites",
+  "unit": "°C",
+  "damping": 0.75,
+  "checked_leads": 5,
+  "states": {
+    "Kigali": {
+      "n": 11,
+      "mean": 32.98748688678221,
+      "recent": 33.40563146113971,
+      "last": 34.54654263274098,
+      "slope": 0.19367125317777242,
+      "scatter": 1.430032042577736
+    },
+    "Gasabo": {
+      "n": 11,
+      "mean": 32.990133575122464,
+      "recent": 33.44780496158779,
+      "last": 34.66494540272432,
+      "slope": 0.18583816618573604,
+      "scatter": 1.444505297821027
+    },
+    "Kicukiro": {
+      "n": 11,
+      "mean": 33.6477002704662,
+      "recent": 34.20938555084273,
+      "last": 35.11617494951925,
+      "slope": 0.26034981255534345,
+      "scatter": 1.8020370645878163
+    },
+    "Nyarugenge": {
+      "n": 11,
+      "mean": 32.17713674632259,
+      "recent": 32.28870709859384,
+      "last": 33.454745947657166,
+      "slope": 0.12230355789658896,
+      "scatter": 1.2673533540805875
+    }
+  },
+  "skill": [
+    {
+      "Area": "Gasabo",
+      "Lead": 1,
+      "Trials": 6,
+      "MAE_C": 1.278857673753799,
+      "RMSE_C": 1.4968114334996598,
+      "Bias_C": -0.5550959163141999,
+      "Inside_fraction": 1.0
+    },
+    {
+      "Area": "Gasabo",
+      "Lead": 2,
+      "Trials": 5,
+      "MAE_C": 1.018551882419149,
+      "RMSE_C": 1.1421310770158488,
+      "Bias_C": -0.5169779030819057,
+      "Inside_fraction": 1.0
+    },
+    {
+      "Area": "Gasabo",
+      "Lead": 3,
+      "Trials": 4,
+      "MAE_C": 1.2180573288343801,
+      "RMSE_C": 1.7171566628701769,
+      "Bias_C": -0.8949276908433959,
+      "Inside_fraction": 1.0
+    },
+    {
+      "Area": "Gasabo",
+      "Lead": 4,
+      "Trials": 3,
+      "MAE_C": 0.8704805526048686,
+      "RMSE_C": 1.0543769889545578,
+      "Bias_C": -0.8704805526048686,
+      "Inside_fraction": 1.0
+    },
+    {
+      "Area": "Gasabo",
+      "Lead": 5,
+      "Trials": 2,
+      "MAE_C": 1.618663306036531,
+      "RMSE_C": 1.6194928751000182,
+      "Bias_C": -1.618663306036531,
+      "Inside_fraction": 1.0
+    },
+    {
+      "Area": "Kicukiro",
+      "Lead": 1,
+      "Trials": 6,
+      "MAE_C": 0.885344617379257,
+      "RMSE_C": 1.0560524415785577,
+      "Bias_C": -0.23640031447286347,
+      "Inside_fraction": 1.0
+    },
+    {
+      "Area": "Kicukiro",
+      "Lead": 2,
+      "Trials": 5,
+      "MAE_C": 1.0104941593912755,
+      "RMSE_C": 1.0764360929310466,
+      "Bias_C": -0.288790833887613,
+      "Inside_fraction": 1.0
+    },
+    {
+      "Area": "Kicukiro",
+      "Lead": 3,
+      "Trials": 4,
+      "MAE_C": 0.854645712961565,
+      "RMSE_C": 1.3270913899997583,
+      "Bias_C": -0.40096006720228594,
+      "Inside_fraction": 1.0
+    },
+    {
+      "Area": "Kicukiro",
+      "Lead": 4,
+      "Trials": 3,
+      "MAE_C": 0.33944639213694455,
+      "RMSE_C": 0.43982213050482777,
+      "Bias_C": -0.33944639213694455,
+      "Inside_fraction": 1.0
+    },
+    {
+      "Area": "Kicukiro",
+      "Lead": 5,
+      "Trials": 2,
+      "MAE_C": 1.0732303907264047,
+      "RMSE_C": 1.0780718340494764,
+      "Bias_C": -1.0732303907264047,
+      "Inside_fraction": 1.0
+    },
+    {
+      "Area": "Kigali",
+      "Lead": 1,
+      "Trials": 6,
+      "MAE_C": 1.131196537809598,
+      "RMSE_C": 1.3047890869442333,
+      "Bias_C": -0.38085321041335146,
+      "Inside_fraction": 1.0
+    },
+    {
+      "Area": "Kigali",
+      "Lead": 2,
+      "Trials": 5,
+      "MAE_C": 0.9608197226576223,
+      "RMSE_C": 1.0180497507428317,
+      "Bias_C": -0.3147254421618399,
+      "Inside_fraction": 1.0
+    },
+    {
+      "Area": "Kigali",
+      "Lead": 3,
+      "Trials": 4,
+      "MAE_C": 1.0436013839792064,
+      "RMSE_C": 1.4655899600401248,
+      "Bias_C": -0.5666754590367145,
+      "Inside_fraction": 1.0
+    },
+    {
+      "Area": "Kigali",
+      "Lead": 4,
+      "Trials": 3,
+      "MAE_C": 0.5180890539208652,
+      "RMSE_C": 0.7357330877019899,
+      "Bias_C": -0.5031690168236006,
+      "Inside_fraction": 1.0
+    },
+    {
+      "Area": "Kigali",
+      "Lead": 5,
+      "Trials": 2,
+      "MAE_C": 1.2227452405643717,
+      "RMSE_C": 1.2235273564188265,
+      "Bias_C": -1.2227452405643717,
+      "Inside_fraction": 1.0
+    },
+    {
+      "Area": "Nyarugenge",
+      "Lead": 1,
+      "Trials": 6,
+      "MAE_C": 1.1264876402614548,
+      "RMSE_C": 1.2615875092236295,
+      "Bias_C": -0.054640396292737016,
+      "Inside_fraction": 1.0
+    },
+    {
+      "Area": "Nyarugenge",
+      "Lead": 2,
+      "Trials": 5,
+      "MAE_C": 0.8415302573679206,
+      "RMSE_C": 0.9373233209913981,
+      "Bias_C": 0.24220679576641757,
+      "Inside_fraction": 1.0
+    },
+    {
+      "Area": "Nyarugenge",
+      "Lead": 3,
+      "Trials": 4,
+      "MAE_C": 1.0336076652281863,
+      "RMSE_C": 1.1978831867763675,
+      "Bias_C": 0.15661856516559158,
+      "Inside_fraction": 1.0
+    },
+    {
+      "Area": "Nyarugenge",
+      "Lead": 4,
+      "Trials": 3,
+      "MAE_C": 0.8248512498155532,
+      "RMSE_C": 0.8321867000868565,
+      "Bias_C": 0.33758345436919157,
+      "Inside_fraction": 1.0
+    },
+    {
+      "Area": "Nyarugenge",
+      "Lead": 5,
+      "Trials": 2,
+      "MAE_C": 0.20678155490943695,
+      "RMSE_C": 0.21552944151150166,
+      "Bias_C": -0.20678155490943695,
+      "Inside_fraction": 1.0
+    }
+  ],
+  "rows": 10918,
+  "history_sha256": "0caed4f545fa16a47c8937365f6a006a635c922e0902798181403e23c907fd71"
+}

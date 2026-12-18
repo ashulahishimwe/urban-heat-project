@@ -37,10 +37,10 @@ def data(digest):
     return store.observations()
 
 @st.cache_resource(show_spinner=False)
-def boot():
+def boot(database_path):
     return store.initialize()
 
-d=data(boot())
+d=data(boot(str(store.db_path())))
 info=summary()
 mid,hot=info['thresholds']
 h=info['holdout']
@@ -64,7 +64,7 @@ def note(s):
 with st.sidebar:
     intro('Kigali  /  Rwanda')
     st.header('Heat Atlas')
-    page=st.radio('Workspace',['Prediction','Heat map','Model results','Saved scenarios'],label_visibility='collapsed')
+    page=st.radio('Workspace',['Forecast','Prediction','Heat map','Model results','Saved scenarios'],label_visibility='collapsed')
     st.divider()
     if page in ['Prediction','Heat map']:
         year=st.selectbox('Observation year',sorted(d.Year.unique(),reverse=True))
@@ -96,10 +96,14 @@ with st.sidebar:
             for k,label,lo,hi,step in [('NDVI','NDVI · vegetation',-1.,1.,.01),('NDBI','NDBI · built-up',-1.,1.,.01),
                        ('NDWI','NDWI · water index',-1.,1.,.01),('Elevation','Elevation (m)',0.,5000.,1.),('Slope','Slope (°)',0.,90.,.1)]:
                 row[k]=st.number_input(label,lo,hi,float(base[k]),step=step,format='%.4f' if k in INDICES else '%.1f',key=site_id+k)
-    st.caption('Dry-season samples  ·  2016–2026')
+    if page!='Forecast':
+        st.caption('Dry-season samples  ·  2016–2026')
     st.caption('Land surface temperature in °C. Air temperature and personal heat risk are outside the model’s scope.')
 
-if page=='Prediction':
+if page=='Forecast':
+    from kigali_heat.outlook import show
+    show(chart,download,intro,note)
+elif page=='Prediction':
     try:
         result=predict(row)
     except ValueError as e:
@@ -178,7 +182,7 @@ elif page=='Heat map':
     download(shown,'Download displayed samples','heat_sites.csv')
 elif page=='Model results':
     intro('Independent test  /  2026')
-    st.title('How accurate are the estimates?')
+    st.title('How accurate are the site estimates?')
     cols=st.columns(3)
     for col,k,label in zip(cols,['MAE','RMSE','R2'],['Mean absolute error','Root mean squared error','R²']):
         col.metric(label,f"{h[k]:.3f}" if k=='R2' else f"{h[k]:.2f} °C")
