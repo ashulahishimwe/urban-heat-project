@@ -177,7 +177,3 @@ elif page=='Prediction':
             st.subheader('Test a greener site')
             st.slider('Increase in vegetation index (NDVI · e.g., street trees or green buffer)',0.,.30,.10,.01,key='green',format='%.2f')
             frame=pd.DataFrame({'Index':['NDVI · vegetation','NDBI · built-up','NDWI · water'],
-
-
-     
-      
