@@ -177,3 +177,81 @@ elif page=='Prediction':
             st.subheader('Test a greener site')
             st.slider('Increase in vegetation index (NDVI · e.g., street trees or green buffer)',0.,.30,.10,.01,key='green',format='%.2f')
             frame=pd.DataFrame({'Index':['NDVI · vegetation','NDBI · built-up','NDWI · water'],
+                              'Current':[row[k] for k in INDICES],'Scenario':[changed[k] for k in INDICES]})
+            st.dataframe(frame.style.format({'Current':'{:.3f}','Scenario':'{:.3f}'}),hide_index=True,use_container_width=True)
+            st.caption('The scenario adjusts the other two indices using 300 similar local samples. It cannot establish how much cooling tree planting will cause.')
+            if changed['NDVI']-row['NDVI']<amount-1e-6:
+                st.info('The NDVI increase is limited by the observed range.')
+            if st.button('Save comparison',type='primary',use_container_width=True):
+                store.save(owner,row,changed)
+                st.toast('Comparison saved for this session.')
+    with right:
+        with st.container(border=True):
+            st.subheader(f'Observed heat · {year}')
+            chart(point_map(annual,row,310))
+            st.caption('The diamond marks your site. Hover over a sample to see its observed temperature.')
+    note(f'Check the observed map before ruling out a hotspot. The validation model flagged {info["hot"]["true_positive"]} of {info["hot"]["actual"]} hot samples in 2026.')
+    with st.expander('Show more · inputs, thresholds and assumptions'):
+        st.dataframe(pd.DataFrame([row,changed],index=['Starting site','Scenario'])[RAW].round(5),use_container_width=True)
+        st.write(f'Below {mid:.2f} °C is lower, up to but excluding {hot:.2f} °C is elevated, and higher values fall in the high band. The cutoffs use the 2016–2025 median and 90th percentile. The app compares unrounded values.')
+        st.write('The year selects observations. The final model estimates temperature from land cover, terrain and position. An NDVI increase is an index change, not a percentage of tree cover.')
+        st.write('The scenario ranks district samples by position, elevation and NDVI. Local linear slopes link NDBI and NDWI to the NDVI change. The adjusted values stay within observed index bounds.')
+elif page=='Heat map':
+    intro(f'Kigali  /  {year}')
+    st.title('Observed surface heat')
+    one,two=st.columns([1.2,1])
+    region=one.selectbox('Map area',['All districts']+DISTRICTS)
+    hotonly=two.checkbox(f'Only show high sites (≥ {hot:.2f} °C)')
+    area=annual if region=='All districts' else annual[annual.District==region]
+    subset=area[area.LST>=hot] if hotonly else area
+    cols=st.columns(3)
+    cols[0].metric('Displayed samples',f'{len(subset):,}')
+    cols[1].metric('Mean of displayed sites',f'{subset.LST.mean():.2f} °C' if len(subset) else '—')
+    cols[2].metric('High share in area',f'{(area.LST>=hot).mean():.1%}')
+    l,r=st.columns(2)
+    with l:
+        st.subheader('Sample locations')
+        chart(point_map(subset,height=355))
+    with r:
+        st.subheader('All district means by year')
+        chart(trend(d))
+    st.caption('Each point is an observation. Years sample different sites. District outlines from Open Data Rwanda via geoBoundaries, 2012, CC BY 4.0.')
+    st.subheader('Hottest displayed samples')
+    shown=subset.sort_values('LST',ascending=False)[['District','LST','Latitude','Longitude','NDVI','NDBI','NDWI','Elevation','Slope','Year']]
+    st.dataframe(shown.head(12).round(5),hide_index=True,use_container_width=True)
+    download(shown,'Download displayed samples','heat_sites.csv')
+elif page=='Model results':
+    intro('Independent test  /  2026')
+    st.title('How accurate are the site estimates?')
+    cols=st.columns(3)
+    for col,k,label in zip(cols,['MAE','RMSE','R2'],['Mean absolute error','Root mean squared error','R²']):
+        col.metric(label,f"{h[k]:.3f}" if k=='R2' else f"{h[k]:.2f} °C")
+    st.write(f'{info["model"]} regression led the 15-model comparison. Removing year lowered validation RMSE to {info["cv_rmse"]:.2f} °C. The test used {h["n"]} observations withheld from selection and training. The final app uses all {len(d):,} samples.')
+    note(f'The hottest sites are often underestimated. Of {info["hot"]["actual"]} observed high sites, {info["hot"]["true_positive"]} were flagged correctly. Use the observed map and field checks alongside every estimate.')
+    tab1,tab2,tab3=st.tabs(['Test errors','Heat drivers','15 models'])
+    with tab1:
+        st.image(str(RESULTS/'errors.png'),use_container_width=True)
+        st.dataframe(pd.read_csv(RESULTS/'diagnostics.csv').round(3),hide_index=True,use_container_width=True)
+        st.caption('Negative bias means underprediction. R² within a narrow temperature band is sensitive to the small variance in that band.')
+    with tab2:
+        st.image(str(RESULTS/'associations.png'),use_container_width=True)
+        st.write('Dark lines join the mean temperature in each equal-count group. Shuffling one input at a time measures how much the fitted model relies on it. The increase is in RMSE (°C) over 12 shuffles. The correlated indices cannot be interpreted as independent causes.')
+        st.dataframe(pd.read_csv(RESULTS/'importance.csv').round(3),hide_index=True,use_container_width=True)
+    with tab3:
+        st.write('Mean results across validation years 2022–2025. Each fold trained on earlier years. SD is the standard deviation of yearly RMSE.')
+        board=pd.read_csv(RESULTS/'leaderboard.csv').drop(columns='ID')
+        st.dataframe(board.round(4),hide_index=True,use_container_width=True,height=565)
+        download(board,'Download comparison','models.csv')
+else:
+    intro('Session history')
+    st.title('Saved scenarios')
+    st.caption('Only this browser session can retrieve these comparisons in the app. Export before refreshing. SQLite storage is temporary by default.')
+    saved=store.history(owner)
+    if saved.empty:
+        st.info('Use Save comparison on the Prediction page to keep a scenario here.')
+    else:
+        st.dataframe(saved.iloc[:,:5].round(2),hide_index=True,use_container_width=True)
+        download(saved,'Export scenarios with inputs','scenarios.csv')
+        if st.button('Clear my saved scenarios'):
+            store.clear(owner)
+            st.rerun()
