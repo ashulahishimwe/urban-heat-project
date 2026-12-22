@@ -7,6 +7,16 @@ from kigali_heat.data import RAW,RESULTS,DISTRICTS,INDICES
 from kigali_heat.service import predict,greener,nearest,summary
 from kigali_heat.views import point_map,trend
 
+KIGALI_LANDMARKS={
+    'Nyabugogo Commercial Hub (Nyarugenge)':(-1.93970,30.04450),
+    'Kigali CBD / City Center (Nyarugenge)':(-1.94410,30.06190),
+    'Gikondo Industrial Park (Kicukiro)':(-1.97650,30.07620),
+    'Kigali International Airport / Kanombe (Kicukiro)':(-1.96860,30.13950),
+    'Kimironko Market & Residential (Gasabo)':(-1.93060,30.13060),
+    'Kacyiru / Ministerial Zone (Gasabo)':(-1.94120,30.08860),
+    'Nyandungu Eco-Park / Wetland (Gasabo)':(-1.95450,30.14150),
+}
+
 st.set_page_config(page_title='Kigali Heat Atlas',page_icon='🌿',layout='wide')
 st.markdown("""<style>
 .block-container{max-width:1320px;padding:2.7rem 3.5vw 3rem}
@@ -28,6 +38,7 @@ color:#fff;display:flex;justify-content:space-between;flex-wrap:wrap;gap:18px;al
 .hero .sub{font-size:.87rem;color:#d2ece8}
 .hero .group{min-width:150px}
 .note{padding:13px 17px;border-left:3px solid #d49430;background:#fbf2dd;color:#674515;font-size:.90rem;line-height:1.55;border-radius:3px 9px 9px 3px}
+.takeaway{padding:13px 17px;border-left:3px solid #097269;background:#ebf6f4;color:#103835;font-size:.92rem;line-height:1.55;border-radius:3px 9px 9px 3px;margin:12px 0 4px}
 [data-baseweb="tab"]{padding:0 6px 9px;font-weight:600}
 @media(max-width:700px){.block-container{padding:3rem 1rem 2rem}.hero{padding:20px}.hero .group{min-width:100px}.hero .second{font-size:1.55rem}}
 </style>""",unsafe_allow_html=True)
@@ -70,7 +81,7 @@ with st.sidebar:
         year=st.selectbox('Observation year',sorted(d.Year.unique(),reverse=True))
         annual=d[d.Year==year]
     if page=='Prediction':
-        mode=st.radio('Site selection',['Sample site','Coordinates'],horizontal=True)
+        mode=st.radio('Site selection',['Sample site','Kigali landmark','Coordinates'])
         if mode=='Sample site':
             district=st.selectbox('District',DISTRICTS)
             area=annual[annual.District==district].sort_values('LST',ascending=False)
@@ -83,6 +94,13 @@ with st.sidebar:
             base=d.loc[idx].to_dict()
             st.caption(f'Sample #{idx+1}  ·  {base["Latitude"]:.5f}, {base["Longitude"]:.5f}')
             site_id=str(idx)
+        elif mode=='Kigali landmark':
+            place=st.selectbox('Choose a Kigali location',list(KIGALI_LANDMARKS.keys()))
+            lat,lon=KIGALI_LANDMARKS[place]
+            base,km=nearest(annual,lat,lon)
+            base.update(Latitude=lat,Longitude=lon)
+            st.caption(f'{place} · inputs from nearest {year} sample ({km:.2f} km away).')
+            site_id=f'{year}_{place}'
         else:
             lat=st.number_input('Latitude',value=-1.94410,step=.001,format='%.5f')
             lon=st.number_input('Longitude',value=30.06190,step=.001,format='%.5f')
@@ -125,93 +143,41 @@ elif page=='Prediction':
       <div class="sub">{delta:+.2f} °C change</div></div>
       <div class="group"><div class="place">2026 test error</div><div class="second">{h['MAE']:.2f} °C</div>
       <div class="sub">Mean absolute error</div></div></div>""",unsafe_allow_html=True)
+
+    if alt>=hot:
+        shift_msg=f"remains above Kigali's hotspot threshold ({hot:.2f} °C)—priority field inspection and cooling measures recommended."
+    elif t>=hot and alt<hot:
+        shift_msg=f"brings this site <b>below</b> Kigali's hotspot threshold ({hot:.2f} °C), moving it out of the high-risk heat zone."
+    else:
+        shift_msg=f"keeps this site below Kigali's hotspot threshold ({hot:.2f} °C)."
+
+    action_tip={
+        'High':'<b>Recommended planning action:</b> Prioritize shade-tree corridors, vegetated buffers, and high-albedo (cool) roofing materials after on-site verification.',
+        'Elevated':'<b>Recommended planning action:</b> Protect existing street trees, add green setbacks, and favor permeable paving in new developments.',
+        'Lower':'<b>Recommended planning action:</b> Preserve existing tree canopy and wetland buffers to prevent future urban heat buildup.',
+    }[result['band']]
+
+    st.markdown(
+        f'<div class="takeaway"><b>Plain-language takeaway:</b> Increasing vegetation here shifts surface temperature by '
+        f'<b>{delta:+.2f} °C</b> (from <b>{t:.1f} °C</b> to <b>{alt:.1f} °C</b>), which {shift_msg}<br>{action_tip}</div>',
+        unsafe_allow_html=True
+    )
+
     if result['outside_sample_range']:
         st.warning('Outside the observed range for '+', '.join(result['outside_sample_range'])+'. Treat this estimate as extrapolation.')
     if mode=='Sample site' and not edit:
         st.caption(f'Observed at this sample: {base["LST"]:.2f} °C. The final model was refitted on all samples, including this one.')
+    elif mode=='Kigali landmark' and not edit:
+        st.caption(f'Landmark preset ({place}). Starting inputs reflect the nearest {year} satellite observation.')
     else:
         st.caption('Custom input scenario. Check that the land-cover indices are plausible together.')
     left,right=st.columns([1,1.03],gap='medium')
     with left:
         with st.container(border=True):
             st.subheader('Test a greener site')
-            st.slider('Increase in vegetation index (NDVI)',0.,.30,.10,.01,key='green',format='%.2f')
+            st.slider('Increase in vegetation index (NDVI · e.g., street trees or green buffer)',0.,.30,.10,.01,key='green',format='%.2f')
             frame=pd.DataFrame({'Index':['NDVI · vegetation','NDBI · built-up','NDWI · water'],
-                              'Current':[row[k] for k in INDICES],'Scenario':[changed[k] for k in INDICES]})
-            st.dataframe(frame.style.format({'Current':'{:.3f}','Scenario':'{:.3f}'}),hide_index=True,use_container_width=True)
-            st.caption('The scenario adjusts the other two indices using 300 similar local samples. It cannot establish how much cooling tree planting will cause.')
-            if changed['NDVI']-row['NDVI']<amount-1e-6:
-                st.info('The NDVI increase is limited by the observed range.')
-            if st.button('Save comparison',type='primary',use_container_width=True):
-                store.save(owner,row,changed)
-                st.toast('Comparison saved for this session.')
-    with right:
-        with st.container(border=True):
-            st.subheader(f'Observed heat · {year}')
-            chart(point_map(annual,row,310))
-            st.caption('The diamond marks your site. Hover over a sample to see its observed temperature.')
-    note(f'Check the observed map before ruling out a hotspot. The validation model flagged {info["hot"]["true_positive"]} of {info["hot"]["actual"]} hot samples in 2026.')
-    with st.expander('Show more · inputs, thresholds and assumptions'):
-        st.dataframe(pd.DataFrame([row,changed],index=['Starting site','Scenario'])[RAW].round(5),use_container_width=True)
-        st.write(f'Below {mid:.2f} °C is lower, up to but excluding {hot:.2f} °C is elevated, and higher values fall in the high band. The cutoffs use the 2016–2025 median and 90th percentile. The app compares unrounded values.')
-        st.write('The year selects observations. The final model estimates temperature from land cover, terrain and position. An NDVI increase is an index change, not a percentage of tree cover.')
-        st.write('The scenario ranks district samples by position, elevation and NDVI. Local linear slopes link NDBI and NDWI to the NDVI change. The adjusted values stay within observed index bounds.')
-elif page=='Heat map':
-    intro(f'Kigali  /  {year}')
-    st.title('Observed surface heat')
-    one,two=st.columns([1.2,1])
-    region=one.selectbox('Map area',['All districts']+DISTRICTS)
-    hotonly=two.checkbox(f'Only show high sites (≥ {hot:.2f} °C)')
-    area=annual if region=='All districts' else annual[annual.District==region]
-    subset=area[area.LST>=hot] if hotonly else area
-    cols=st.columns(3)
-    cols[0].metric('Displayed samples',f'{len(subset):,}')
-    cols[1].metric('Mean of displayed sites',f'{subset.LST.mean():.2f} °C' if len(subset) else '—')
-    cols[2].metric('High share in area',f'{(area.LST>=hot).mean():.1%}')
-    l,r=st.columns(2)
-    with l:
-        st.subheader('Sample locations')
-        chart(point_map(subset,height=355))
-    with r:
-        st.subheader('All district means by year')
-        chart(trend(d))
-    st.caption('Each point is an observation. Years sample different sites. District outlines from Open Data Rwanda via geoBoundaries, 2012, CC BY 4.0.')
-    st.subheader('Hottest displayed samples')
-    shown=subset.sort_values('LST',ascending=False)[['District','LST','Latitude','Longitude','NDVI','NDBI','NDWI','Elevation','Slope','Year']]
-    st.dataframe(shown.head(12).round(5),hide_index=True,use_container_width=True)
-    download(shown,'Download displayed samples','heat_sites.csv')
-elif page=='Model results':
-    intro('Independent test  /  2026')
-    st.title('How accurate are the site estimates?')
-    cols=st.columns(3)
-    for col,k,label in zip(cols,['MAE','RMSE','R2'],['Mean absolute error','Root mean squared error','R²']):
-        col.metric(label,f"{h[k]:.3f}" if k=='R2' else f"{h[k]:.2f} °C")
-    st.write(f'{info["model"]} regression led the 15-model comparison. Removing year lowered validation RMSE to {info["cv_rmse"]:.2f} °C. The test used {h["n"]} observations withheld from selection and training. The final app uses all {len(d):,} samples.')
-    note(f'The hottest sites are often underestimated. Of {info["hot"]["actual"]} observed high sites, {info["hot"]["true_positive"]} were flagged correctly. Use the observed map and field checks alongside every estimate.')
-    tab1,tab2,tab3=st.tabs(['Test errors','Heat drivers','15 models'])
-    with tab1:
-        st.image(str(RESULTS/'errors.png'),use_container_width=True)
-        st.dataframe(pd.read_csv(RESULTS/'diagnostics.csv').round(3),hide_index=True,use_container_width=True)
-        st.caption('Negative bias means underprediction. R² within a narrow temperature band is sensitive to the small variance in that band.')
-    with tab2:
-        st.image(str(RESULTS/'associations.png'),use_container_width=True)
-        st.write('Dark lines join the mean temperature in each equal-count group. Shuffling one input at a time measures how much the fitted model relies on it. The increase is in RMSE (°C) over 12 shuffles. The correlated indices cannot be interpreted as independent causes.')
-        st.dataframe(pd.read_csv(RESULTS/'importance.csv').round(3),hide_index=True,use_container_width=True)
-    with tab3:
-        st.write('Mean results across validation years 2022–2025. Each fold trained on earlier years. SD is the standard deviation of yearly RMSE.')
-        board=pd.read_csv(RESULTS/'leaderboard.csv').drop(columns='ID')
-        st.dataframe(board.round(4),hide_index=True,use_container_width=True,height=565)
-        download(board,'Download comparison','models.csv')
-else:
-    intro('Session history')
-    st.title('Saved scenarios')
-    st.caption('Only this browser session can retrieve these comparisons in the app. Export before refreshing. SQLite storage is temporary by default.')
-    saved=store.history(owner)
-    if saved.empty:
-        st.info('Use Save comparison on the Prediction page to keep a scenario here.')
-    else:
-        st.dataframe(saved.iloc[:,:5].round(2),hide_index=True,use_container_width=True)
-        download(saved,'Export scenarios with inputs','scenarios.csv')
-        if st.button('Clear my saved scenarios'):
-            store.clear(owner)
-            st.rerun()
+
+
+     
+      
