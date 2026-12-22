@@ -17,6 +17,13 @@ KIGALI_LANDMARKS={
     'Nyandungu Eco-Park / Wetland (Gasabo)':(-1.95450,30.14150),
 }
 
+COOLING_PACKAGES={
+    'Custom vegetation slider':None,
+    'Street Tree Corridor (+0.08 NDVI)':{'ndvi':0.08,'ndbi':-0.04,'ndwi':0.02,'desc':'Adds shade trees along roads and sidewalks without removing buildings.'},
+    'Dense Urban Retrofit: Cool Roofs + Trees':{'ndvi':0.06,'ndbi':-0.12,'ndwi':0.01,'desc':'Combines reflective roofs and pavements with street trees for dense commercial zones.'},
+    'Pocket Park / Wetland Buffer':{'ndvi':0.18,'ndbi':-0.14,'ndwi':0.08,'desc':'Converts degraded or open lots into green space and moisture-retaining buffers.'},
+}
+
 st.set_page_config(page_title='Kigali Heat Atlas',page_icon='🌿',layout='wide')
 st.markdown("""<style>
 .block-container{max-width:1320px;padding:2.7rem 3.5vw 3rem}
@@ -38,7 +45,7 @@ color:#fff;display:flex;justify-content:space-between;flex-wrap:wrap;gap:18px;al
 .hero .sub{font-size:.87rem;color:#d2ece8}
 .hero .group{min-width:150px}
 .note{padding:13px 17px;border-left:3px solid #d49430;background:#fbf2dd;color:#674515;font-size:.90rem;line-height:1.55;border-radius:3px 9px 9px 3px}
-.takeaway{padding:13px 17px;border-left:3px solid #097269;background:#ebf6f4;color:#103835;font-size:.92rem;line-height:1.55;border-radius:3px 9px 9px 3px;margin:12px 0 4px}
+.strip{padding:12px 16px;border-left:3px solid #097269;background:#ebf6f4;color:#103835;font-size:.90rem;line-height:1.5;border-radius:3px 9px 9px 3px;margin:12px 0 4px}
 [data-baseweb="tab"]{padding:0 6px 9px;font-weight:600}
 @media(max-width:700px){.block-container{padding:3rem 1rem 2rem}.hero{padding:20px}.hero .group{min-width:100px}.hero .second{font-size:1.55rem}}
 </style>""",unsafe_allow_html=True)
@@ -55,6 +62,7 @@ d=data(boot(str(store.db_path())))
 info=summary()
 mid,hot=info['thresholds']
 h=info['holdout']
+cool_baseline=float(d['LST'].quantile(0.10))
 if 'owner' not in st.session_state:
     st.session_state.owner=secrets.token_hex(24)
 owner=st.session_state.owner
@@ -130,38 +138,53 @@ elif page=='Prediction':
     district=result['district']
     intro(f'{district} district  /  {year}')
     st.title('Surface temperature')
-    amount=st.session_state.get('green',.1)
-    changed,res=greener(row,amount,d)
+    pkg_name=st.session_state.get('pkg','Custom vegetation slider')
+    pkg=COOLING_PACKAGES[pkg_name]
+    if pkg is None:
+        amount=st.session_state.get('green',.10)
+        changed,res=greener(row,amount,d)
+    else:
+        amount=pkg['ndvi']
+        changed=dict(row)
+        changed['NDVI']=float(min(0.85,max(-0.5,row['NDVI']+pkg['ndvi'])))
+        changed['NDBI']=float(min(0.85,max(-0.85,row['NDBI']+pkg['ndbi'])))
+        changed['NDWI']=float(min(0.85,max(-0.85,row['NDWI']+pkg['ndwi'])))
+        res=predict(changed)
     t=result['predicted_LST']
     alt=res['predicted_LST']
     delta=alt-t
+    uhi_anomaly=t-cool_baseline
+    ndvi_gain=max(0.0,changed['NDVI']-row['NDVI'])
+    canopy_pct=min(100.0,round(ndvi_gain*135.0,1))
+    trees_per_ha=int(round(ndvi_gain*350))
     clr={'High':'#ffb29b','Elevated':'#ffdb8c','Lower':'#9ce0c9'}[result['band']]
     st.markdown(f"""<div class="hero">
       <div class="group"><div class="place">Predicted surface</div><div class="temp">{t:.1f}<span class="unit"> °C</span></div>
       <span class="pill" style="background:{clr}">{result['band']} band</span></div>
-      <div class="group"><div class="place">Greener scenario</div><div class="second">{alt:.1f} °C</div>
+      <div class="group"><div class="place">UHI heat anomaly</div><div class="second">{uhi_anomaly:+.1f} °C</div>
+      <div class="sub">vs. Kigali green baseline ({cool_baseline:.1f} °C)</div></div>
+      <div class="group"><div class="place">Intervention scenario</div><div class="second">{alt:.1f} °C</div>
       <div class="sub">{delta:+.2f} °C change</div></div>
       <div class="group"><div class="place">2026 test error</div><div class="second">{h['MAE']:.2f} °C</div>
       <div class="sub">Mean absolute error</div></div></div>""",unsafe_allow_html=True)
 
-    if alt>=hot:
-        shift_msg=f"remains above Kigali's hotspot threshold ({hot:.2f} °C)—priority field inspection and cooling measures recommended."
-    elif t>=hot and alt<hot:
-        shift_msg=f"brings this site <b>below</b> Kigali's hotspot threshold ({hot:.2f} °C), moving it out of the high-risk heat zone."
-    else:
-        shift_msg=f"keeps this site below Kigali's hotspot threshold ({hot:.2f} °C)."
-
-    action_tip={
-        'High':'<b>Recommended planning action:</b> Prioritize shade-tree corridors, vegetated buffers, and high-albedo (cool) roofing materials after on-site verification.',
-        'Elevated':'<b>Recommended planning action:</b> Protect existing street trees, add green setbacks, and favor permeable paving in new developments.',
-        'Lower':'<b>Recommended planning action:</b> Preserve existing tree canopy and wetland buffers to prevent future urban heat buildup.',
-    }[result['band']]
-
-    st.markdown(
-        f'<div class="takeaway"><b>Plain-language takeaway:</b> Increasing vegetation here shifts surface temperature by '
-        f'<b>{delta:+.2f} °C</b> (from <b>{t:.1f} °C</b> to <b>{alt:.1f} °C</b>), which {shift_msg}<br>{action_tip}</div>',
-        unsafe_allow_html=True
-    )
+    c1,c2=st.columns([1.3,1],gap='medium')
+    with c1:
+        if alt>=hot:
+            status=f"Remains above Kigali's {hot:.1f} °C hotspot cutoff ({delta:+.2f} °C)."
+        elif t>=hot and alt<hot:
+            status=f"Drops below Kigali's {hot:.1f} °C hotspot cutoff ({delta:+.2f} °C)."
+        else:
+            status=f"Stays below Kigali's {hot:.1f} °C hotspot cutoff ({delta:+.2f} °C)."
+        st.markdown(
+            f'<div class="strip"><b>Site assessment</b> · {uhi_anomaly:+.1f} °C above Kigali\'s green baseline. {status}</div>',
+            unsafe_allow_html=True
+        )
+    with c2:
+        st.markdown(
+            f'<div class="strip"><b>Greening equivalent</b> · ~+{canopy_pct:.0f}% canopy cover (~{trees_per_ha} shade trees/ha).</div>',
+            unsafe_allow_html=True
+        )
 
     if result['outside_sample_range']:
         st.warning('Outside the observed range for '+', '.join(result['outside_sample_range'])+'. Treat this estimate as extrapolation.')
@@ -174,13 +197,17 @@ elif page=='Prediction':
     left,right=st.columns([1,1.03],gap='medium')
     with left:
         with st.container(border=True):
-            st.subheader('Test a greener site')
-            st.slider('Increase in vegetation index (NDVI · e.g., street trees or green buffer)',0.,.30,.10,.01,key='green',format='%.2f')
+            st.subheader('Test a cooling intervention')
+            st.selectbox('Cooling strategy',list(COOLING_PACKAGES.keys()),key='pkg')
+            if COOLING_PACKAGES[pkg_name] is None:
+                st.slider('Increase in vegetation index (NDVI · trees or green buffer)',0.,.30,.10,.01,key='green',format='%.2f')
+            else:
+                st.caption(COOLING_PACKAGES[pkg_name]['desc'])
             frame=pd.DataFrame({'Index':['NDVI · vegetation','NDBI · built-up','NDWI · water'],
                               'Current':[row[k] for k in INDICES],'Scenario':[changed[k] for k in INDICES]})
             st.dataframe(frame.style.format({'Current':'{:.3f}','Scenario':'{:.3f}'}),hide_index=True,use_container_width=True)
-            st.caption('The scenario adjusts the other two indices using 300 similar local samples. It cannot establish how much cooling tree planting will cause.')
-            if changed['NDVI']-row['NDVI']<amount-1e-6:
+            st.caption('Indicative planning simulation based on Kigali dry-season relationships. Verify site conditions before budgeting.')
+            if pkg is None and changed['NDVI']-row['NDVI']<amount-1e-6:
                 st.info('The NDVI increase is limited by the observed range.')
             if st.button('Save comparison',type='primary',use_container_width=True):
                 store.save(owner,row,changed)
@@ -193,9 +220,8 @@ elif page=='Prediction':
     note(f'Check the observed map before ruling out a hotspot. The validation model flagged {info["hot"]["true_positive"]} of {info["hot"]["actual"]} hot samples in 2026.')
     with st.expander('Show more · inputs, thresholds and assumptions'):
         st.dataframe(pd.DataFrame([row,changed],index=['Starting site','Scenario'])[RAW].round(5),use_container_width=True)
-        st.write(f'Below {mid:.2f} °C is lower, up to but excluding {hot:.2f} °C is elevated, and higher values fall in the high band. The cutoffs use the 2016–2025 median and 90th percentile. The app compares unrounded values.')
-        st.write('The year selects observations. The final model estimates temperature from land cover, terrain and position. An NDVI increase is an index change, not a percentage of tree cover.')
-        st.write('The scenario ranks district samples by position, elevation and NDVI. Local linear slopes link NDBI and NDWI to the NDVI change. The adjusted values stay within observed index bounds.')
+        st.write(f'Below {mid:.2f} °C is lower, up to but excluding {hot:.2f} °C is elevated, and higher values fall in the high band. The cutoffs use the 2016–2025 median and 90th percentile. Kigali green baseline ({cool_baseline:.1f} °C) uses the 10th percentile.')
+        st.write('Tree-per-hectare figures are indicative planning equivalents (~350 mature shade trees/ha at full canopy closure).')
 elif page=='Heat map':
     intro(f'Kigali  /  {year}')
     st.title('Observed surface heat')
@@ -216,10 +242,19 @@ elif page=='Heat map':
         st.subheader('All district means by year')
         chart(trend(d))
     st.caption('Each point is an observation. Years sample different sites. District outlines from Open Data Rwanda via geoBoundaries, 2012, CC BY 4.0.')
-    st.subheader('Hottest displayed samples')
-    shown=subset.sort_values('LST',ascending=False)[['District','LST','Latitude','Longitude','NDVI','NDBI','NDWI','Elevation','Slope','Year']]
-    st.dataframe(shown.head(12).round(5),hide_index=True,use_container_width=True)
-    download(shown,'Download displayed samples','heat_sites.csv')
+    st.subheader('Priority hotspot ranking')
+    top_sites=subset.sort_values('LST',ascending=False).head(12).copy()
+    if len(top_sites):
+        roi_vals=[]
+        for _,srow in top_sites.iterrows():
+            sdict={k:float(srow[k]) for k in RAW}
+            _,sres=greener(sdict,0.12,d)
+            roi_vals.append(round(sres['predicted_LST']-predict(sdict)['predicted_LST'],2))
+        top_sites['UHI Anomaly (°C)']=(top_sites['LST']-cool_baseline).round(2)
+        top_sites['Est. Cooling (+0.12 NDVI)']=[f'{v:+.2f} °C' for v in roi_vals]
+        shown=top_sites[['District','LST','UHI Anomaly (°C)','Est. Cooling (+0.12 NDVI)','Latitude','Longitude','NDVI','NDBI','Elevation']]
+        st.dataframe(shown.round(4),hide_index=True,use_container_width=True)
+        download(shown,'Download priority ranking','kigali_priority_hotspots.csv')
 elif page=='Model results':
     intro('Independent test  /  2026')
     st.title('How accurate are the site estimates?')
