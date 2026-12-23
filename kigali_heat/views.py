@@ -8,21 +8,6 @@ NAVY='#153448'
 SALMON='#BC4D32'
 PALETTE=[TEAL,SALMON,'#6252A0']
 
-SECTORS=[
-    ('Nyabugogo',30.0445,-1.9397),
-    ('CBD / Nyarugenge',30.0619,-1.9465),
-    ('Nyamirambo',30.0440,-1.9810),
-    ('Kacyiru',30.0886,-1.9412),
-    ('Kimironko',30.1306,-1.9306),
-    ('Remera',30.1125,-1.9565),
-    ('Kinyinya',30.1050,-1.8950),
-    ('Gisozi',30.0680,-1.9230),
-    ('Gikondo',30.0762,-1.9765),
-    ('Niboye / Kicukiro',30.1010,-1.9850),
-    ('Kanombe / Airport',30.1395,-1.9686),
-    ('Gahanga',30.0950,-2.0350),
-]
-
 def style(fig,height):
     fig.update_layout(height=height,margin=dict(l=5,r=10,t=15,b=10),
         paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',
@@ -35,7 +20,7 @@ def point_map(samples,selected=None,height=420):
     for name,p in polygons().items():
         x,y=p.simplify(.00045).exterior.xy
         fig.add_trace(go.Scatter(x=list(x),y=list(y),mode='lines',fill='toself',
-            line=dict(width=1.4,color='#7D9D99'),fillcolor='#EDF3F1',
+            line=dict(width=1.3,color='#8EABA7'),fillcolor='#EDF3F1',
             showlegend=False,hoverinfo='skip'))
     fig.add_trace(go.Scattergl(x=samples.Longitude,y=samples.Latitude,mode='markers',
         showlegend=False,marker=dict(size=6,opacity=.89,color=samples.LST,cmin=25,cmax=41,
@@ -43,12 +28,9 @@ def point_map(samples,selected=None,height=420):
         colorbar=dict(title='°C',thickness=10,len=.76,tickvals=[25,29,33,37,41],x=.995)),
         customdata=samples[['District','LST','NDVI','NDBI']].to_numpy(),
         hovertemplate='<b>%{customdata[0]} · %{customdata[1]:.2f} °C</b><br>%{y:.5f}, %{x:.5f}<br>NDVI %{customdata[2]:.2f} · NDBI %{customdata[3]:.2f}<extra></extra>'))
-    for sname,sx,sy in SECTORS:
-        fig.add_annotation(x=sx,y=sy,text=sname,showarrow=False,
-             bgcolor='rgba(255,255,255,.72)',font=dict(size=9.5,color='#365363'),borderpad=1.5)
-    for name,x,y in [('GASABO',30.165,-1.860),('KICUKIRO',30.165,-2.018),('NYARUGENGE',30.015,-1.965)]:
-        fig.add_annotation(x=x,y=y,text=f'<b>{name}</b>',showarrow=False,bgcolor='rgba(255,255,255,.88)',
-             font=dict(size=11,color=NAVY),borderpad=2.5)
+    for name,x,y in [('Gasabo',30.134,-1.872),('Kicukiro',30.148,-2.015),('Nyarugenge',30.035,-1.983)]:
+        fig.add_annotation(x=x,y=y,text=name,showarrow=False,bgcolor='rgba(255,255,255,.80)',
+             font=dict(size=11,color=NAVY),borderpad=2)
     if selected:
         fig.add_trace(go.Scatter(x=[selected['Longitude']],y=[selected['Latitude']],mode='markers',
              marker=dict(size=17,color=NAVY,line=dict(width=3,color='white'),symbol='diamond'),
